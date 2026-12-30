@@ -6,6 +6,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { observer } from "mobx-react";
+import { v4 as uuidv4 } from "uuid";
 import { PagesOutline } from "@makeplane/propel/icons";
 // plane imports
 import type { CollaborationState, CommandProps, EditorRefApi, IEditorPropsExtended } from "@plane/editor";
@@ -32,6 +33,7 @@ import { PagesVersionEditor } from "../version/editor";
 import { PageEditorBody } from "./editor-body";
 import type { TEditorBodyConfig, TEditorBodyHandlers } from "./editor-body";
 import { PageEditorToolbarRoot } from "./toolbar";
+import { pageMentionNode } from "./subpage-links";
 import { useSubpageLinks } from "./use-subpage-links";
 
 export type TPageRootHandlers = {
@@ -229,22 +231,11 @@ const PageRootContent = observer(function PageRootContent(props: TPageRootProps)
   const handleSubpageCreated = useCallback(
     (subpage: Partial<TPage>) => {
       if (!pendingPageLink || !subpage.id || !projectId || pendingPageLink.editor.isDestroyed) return;
-      pendingPageLink.editor.commands.insertContentAt(pendingPageLink.position, {
-        type: "text",
-        text: subpage.name || "Untitled",
-        marks: [
-          {
-            type: "link",
-            attrs: {
-              href: `/${workspaceSlug}/projects/${projectId}/pages/${subpage.id}`,
-              target: "_self",
-            },
-          },
-        ],
-      });
+      // a mention, like the "@" menu inserts: it shows the subpage's icon and current title
+      pendingPageLink.editor.commands.insertContentAt(pendingPageLink.position, pageMentionNode(subpage.id, uuidv4()));
       setPendingPageLink(null);
     },
-    [pendingPageLink, projectId, workspaceSlug]
+    [pendingPageLink, projectId]
   );
 
   const handleRestoreVersion = useCallback(

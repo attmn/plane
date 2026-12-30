@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { observer } from "mobx-react";
 import Link from "next/link";
 import useSWR from "swr";
@@ -74,22 +74,34 @@ function PageDetailsPage({ params }: Route.ComponentProps) {
       revalidateOnReconnect: true,
     }
   );
+  // A page opened through another project's address (a link written before the page moved, or from a parent in
+  // another project) fails here first; its own project is looked up and opened, with the spinner showing meanwhile
+  // rather than "Page not found".
+  const [checkedLocationFor, setCheckedLocationFor] = useState<string | null>(null);
+  const locationKey = `${projectId}:${pageId}`;
+  const isCheckingLocation = !!pageDetailsError && checkedLocationFor !== locationKey;
   useEffect(() => {
     if (!pageDetailsError) return;
     let active = true;
     projectPageService.getMoveLocation(workspaceSlug, pageId).then(
       ({ project_id }) => {
-        if (active && project_id !== projectId) {
+        if (!active) return undefined;
+        if (project_id !== projectId) {
           router.replace(`/${workspaceSlug}/projects/${project_id}/pages/${pageId}`);
+        } else {
+          setCheckedLocationFor(locationKey);
         }
         return undefined;
       },
-      () => undefined
+      () => {
+        if (active) setCheckedLocationFor(locationKey);
+        return undefined;
+      }
     );
     return () => {
       active = false;
     };
-  }, [pageDetailsError, workspaceSlug, projectId, pageId, router]);
+  }, [pageDetailsError, workspaceSlug, projectId, pageId, router, locationKey]);
   // page root handlers
   const pageRootHandlers: TPageRootHandlers = useMemo(
     () => ({
@@ -166,7 +178,7 @@ function PageDetailsPage({ params }: Route.ComponentProps) {
     }
   }, [page?.deleted_at, page?.id, router, pageRootHandlers]);
 
-  if ((!page || !id) && !pageDetailsError)
+  if (((!page || !id) && !pageDetailsError) || isCheckingLocation)
     return (
       <div className="grid size-full place-items-center">
         <LogoSpinner />

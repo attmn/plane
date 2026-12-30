@@ -6,7 +6,6 @@
 
 import { EPageAccess } from "@plane/types";
 import type { JSONContent, TPageViewProps } from "@plane/types";
-import { getPageName } from "@plane/utils";
 
 /**
  * Notion-like subpages: a page made inside another one (the `/page` command, "Turn into page", the sidebar, a move
@@ -76,18 +75,20 @@ export const planSubpageLinks = <T extends TSubpageCandidate>(
   };
 };
 
-/** One paragraph per subpage, each the page's name linked the way the `/page` command links it. */
-export const buildSubpageLinkBlocks = (
-  subpages: { id: string; name: string | undefined }[],
-  hrefOf: (pageId: string) => string
-): JSONContent[] =>
-  subpages.map((subpage) => ({
-    type: "paragraph",
-    content: [
-      {
-        type: "text",
-        text: getPageName(subpage.name) || "Untitled",
-        marks: [{ type: "link", attrs: { href: hrefOf(subpage.id), target: "_self" } }],
-      },
-    ],
-  }));
+/**
+ * A page mention: the same chip the "@" menu inserts. It shows the page's current icon and title, and links to the
+ * project the page lives in, wherever the parent was opened from.
+ */
+export const pageMentionNode = (pageId: string, mentionId: string): JSONContent => ({
+  type: "mention",
+  attrs: { id: mentionId, entity_identifier: pageId, entity_name: "page_mention" },
+});
+
+/** One paragraph per subpage, each a mention of that page. */
+export const buildSubpageLinkBlocks = (pageIds: string[], newId: () => string): JSONContent[] =>
+  pageIds.map((pageId) => ({ type: "paragraph", content: [pageMentionNode(pageId, newId())] }));
+
+const PAGE_HREF = /\/pages\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?(?:[?#].*)?$/i;
+
+/** The page a link points to (`…/pages/<id>`), or null. */
+export const pageIdFromHref = (href: string): string | null => PAGE_HREF.exec(href)?.[1]?.toLowerCase() ?? null;

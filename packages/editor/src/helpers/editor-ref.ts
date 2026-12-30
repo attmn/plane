@@ -7,6 +7,7 @@
 import type { HocuspocusProvider } from "@hocuspocus/provider";
 import type { Editor } from "@tiptap/core";
 import { DOMSerializer } from "@tiptap/pm/model";
+import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import * as Y from "yjs";
 // plane imports
 import { convertHTMLToMarkdown } from "@plane/utils";
@@ -41,6 +42,38 @@ export const getEditorRefHelpers = (args: TArgs): EditorRefApi => {
           ? doc.content.size - lastNode.nodeSize
           : doc.content.size;
       editor.commands.insertContentAt(position, content, { updateSelection: false });
+    },
+    replaceStandaloneLinks: (resolve) => {
+      if (!editor || editor.isDestroyed) return 0;
+      const { state } = editor;
+      const replacements: { from: number; to: number; node: ProseMirrorNode }[] = [];
+      state.doc.descendants((node, pos) => {
+        if (node.type.name !== CORE_EXTENSIONS.PARAGRAPH) return true;
+        const child = node.childCount === 1 ? node.firstChild : null;
+        const href = child?.isText
+          ? child.marks.find((mark) => mark.type.name === CORE_EXTENSIONS.CUSTOM_LINK)?.attrs?.href
+          : undefined;
+        if (child && typeof href === "string") {
+          const json = resolve(href);
+          if (json) {
+            try {
+              replacements.push({ from: pos + 1, to: pos + 1 + child.nodeSize, node: state.schema.nodeFromJSON(json) });
+            } catch (error) {
+              console.error("Error in replacing a link", error);
+            }
+          }
+        }
+        return false;
+      });
+      if (replacements.length === 0) return 0;
+      const { tr } = state;
+      // from the end, so earlier positions stay valid
+      for (let index = replacements.length - 1; index >= 0; index--) {
+        const { from, to, node } = replacements[index];
+        tr.replaceWith(from, to, node);
+      }
+      editor.view.dispatch(tr);
+      return replacements.length;
     },
     blur: () => editor?.commands.blur(),
     clearEditor: (emitUpdate = false) => {
