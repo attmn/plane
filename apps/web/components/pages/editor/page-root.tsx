@@ -32,6 +32,7 @@ import { PagesVersionEditor } from "../version/editor";
 import { PageEditorBody } from "./editor-body";
 import type { TEditorBodyConfig, TEditorBodyHandlers } from "./editor-body";
 import { PageEditorToolbarRoot } from "./toolbar";
+import { useSubpageLinks } from "./use-subpage-links";
 
 export type TPageRootHandlers = {
   create: (payload: Partial<TPage>) => Promise<Partial<TPage> | undefined>;
@@ -120,6 +121,9 @@ const PageRootContent = observer(function PageRootContent(props: TPageRootProps)
     },
     [page.editor.editorRef, setEditorRef]
   );
+
+  // a subpage made outside this editor (the sidebar, a move, the API) gets a link at the end of this page
+  useSubpageLinks({ editorRef, editorReady, collaborationState, page, projectId, workspaceSlug });
 
   useEffect(() => {
     const timer = setTimeout(() => setEditorRef(editorRef.current), 0);

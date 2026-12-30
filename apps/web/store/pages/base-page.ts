@@ -41,6 +41,7 @@ export type TBasePage = TPage & {
   toggleSidebarPin: () => Promise<void>;
   updateTreePosition: (position: { parent?: string | null; sort_order: number }) => Promise<void>;
   toggleTemplate: () => Promise<void>;
+  markLinkedInParent: (parentId: string) => Promise<void>;
   addToFavorites: () => Promise<void>;
   removePageFromFavorites: () => Promise<void>;
   duplicate: () => Promise<TPage | undefined>;
@@ -198,6 +199,7 @@ export class BasePage extends ExtendedBasePage implements TBasePage {
       toggleSidebarPin: action,
       updateTreePosition: action,
       toggleTemplate: action,
+      markLinkedInParent: action,
       addToFavorites: action,
       removePageFromFavorites: action,
       duplicate: action,
@@ -512,6 +514,15 @@ export class BasePage extends ExtendedBasePage implements TBasePage {
    */
   toggleTemplate = async () => {
     await this.updateViewProps({ is_template: !this.view_props?.is_template });
+  };
+
+  /**
+   * @description remember that the parent's document links this page, so the parent's editor does not add the link
+   * again after someone deletes it
+   */
+  markLinkedInParent = async (parentId: string) => {
+    if (this.view_props?.linked_in_parent === parentId) return;
+    await this.updateViewProps({ linked_in_parent: parentId });
   };
 
   private updateViewProps = async (changes: TPageViewProps) => {

@@ -41,6 +41,9 @@ export type TPageViewProps = {
   sidebar_pinned?: boolean;
   // offered as a starting point when creating a page in the project
   is_template?: boolean;
+  // the parent whose document already got a link to this page, so the parent's editor adds it once (not again
+  // after someone deletes it); a page moved under another parent gets a link there
+  linked_in_parent?: string;
 };
 
 export type TPageFromTemplatePayload = {

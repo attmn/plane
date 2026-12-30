@@ -110,6 +110,9 @@ export type TDocumentInfo = {
 };
 
 export type CoreEditorRefApi = {
+  // adds blocks at the end of the document (before a trailing empty paragraph), as a collaborative edit, without
+  // moving anyone's cursor
+  appendContent: (content: JSONContent | JSONContent[]) => void;
   blur: () => void;
   clearEditor: (emitUpdate?: boolean) => void;
   createSelectionAtCursorPosition: () => void;

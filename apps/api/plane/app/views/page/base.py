@@ -770,6 +770,10 @@ class PageDuplicateEndpoint(BaseAPIView):
         else:
             page.name = f"{page.name} (Copy)"
 
+        # the copy is a new subpage of its parent, so the parent's editor links it once like any other new subpage
+        if isinstance(page.view_props, dict) and "linked_in_parent" in page.view_props:
+            page.view_props = {key: value for key, value in page.view_props.items() if key != "linked_in_parent"}
+
         page.pk = None
         page.description_binary = None
         page.owned_by = request.user

@@ -31,6 +31,17 @@ export const getEditorRefHelpers = (args: TArgs): EditorRefApi => {
   const { editor, getEditorMetaData, provider } = args;
 
   return {
+    appendContent: (content) => {
+      if (!editor || editor.isDestroyed) return;
+      const { doc } = editor.state;
+      const lastNode = doc.lastChild;
+      // keep the empty line people type on at the bottom, and put the new blocks above it
+      const position =
+        lastNode && lastNode.type.name === CORE_EXTENSIONS.PARAGRAPH && lastNode.content.size === 0
+          ? doc.content.size - lastNode.nodeSize
+          : doc.content.size;
+      editor.commands.insertContentAt(position, content, { updateSelection: false });
+    },
     blur: () => editor?.commands.blur(),
     clearEditor: (emitUpdate = false) => {
       editor?.chain().setMeta(CORE_EDITOR_META.SKIP_FILE_DELETION, true).clearContent(emitUpdate).run();
@@ -140,7 +151,7 @@ export const getEditorRefHelpers = (args: TArgs): EditorRefApi => {
       const { itemKey } = props;
       const editorItems = getEditorMenuItems(editor);
 
-      const getEditorMenuItem = (itemKey: TEditorCommands) => editorItems.find((item) => item.key === itemKey);
+      const getEditorMenuItem = (key: TEditorCommands) => editorItems.find((item) => item.key === key);
 
       const item = getEditorMenuItem(itemKey);
       if (item) {
@@ -149,7 +160,7 @@ export const getEditorRefHelpers = (args: TArgs): EditorRefApi => {
         console.warn(`No command found for item: ${itemKey}`);
       }
     },
-    focus: (args) => editor?.commands.focus(args),
+    focus: (focusPosition) => editor?.commands.focus(focusPosition),
     getCoordsFromPos: (pos) => editor?.view.coordsAtPos(pos ?? editor.state.selection.from),
     getCurrentCursorPosition: () => editor?.state.selection.from,
     getAttributesWithExtendedMark: (mark, attribute) => {
@@ -195,7 +206,7 @@ export const getEditorRefHelpers = (args: TArgs): EditorRefApi => {
       const { itemKey } = props;
       const editorItems = getEditorMenuItems(editor);
 
-      const getEditorMenuItem = (itemKey: TEditorCommands) => editorItems.find((item) => item.key === itemKey);
+      const getEditorMenuItem = (key: TEditorCommands) => editorItems.find((item) => item.key === key);
       const item = getEditorMenuItem(itemKey);
       if (!item) return false;
 
