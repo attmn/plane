@@ -360,14 +360,16 @@ export class BaseProjectMemberStore implements IBaseProjectMemberStore {
       runInAction(() => {
         set(this.projectMemberMap, [projectId, userId, "original_role"], role);
         set(this.projectMemberMap, [projectId, userId, "role"], updatedProjectRole);
+        // only the current user's own permissions follow the change: changing someone else's role must not
+        // change what the current user is allowed to do
         if (isCurrentUser) {
           set(
             this.rootStore.user.permission.workspaceProjectsPermissions,
             [workspaceSlug, projectId],
             updatedProjectRole
           );
+          set(this.rootStore.user.permission.projectUserInfo, [workspaceSlug, projectId, "role"], updatedProjectRole);
         }
-        set(this.rootStore.user.permission.projectUserInfo, [workspaceSlug, projectId, "role"], updatedProjectRole);
       });
       const response = await this.projectMemberService.updateProjectMember(
         workspaceSlug,
